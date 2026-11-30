@@ -43,3 +43,26 @@ export async function getTutorsWithoutTrialSlots(): Promise<TutorWithoutSlots[] 
     lastSlotAt: x.lastSlotAt ? String(x.lastSlotAt) : null,
   }));
 }
+
+export interface SectionCount { id: string; name: string; published: number; pending: number }
+export interface SectionReadiness { subjects: SectionCount[]; stages: SectionCount[]; quran: { published: number; pending: number } }
+
+/** Published tutors per subject / stage / Quran (migration 029). null when not applied yet. */
+export async function getSectionReadiness(): Promise<SectionReadiness | null> {
+  const { data, error } = await (testClient || supabase).rpc('admin_section_readiness');
+  if (error) {
+    if (isMissingRpcError(error)) return null;
+    throw new Error('تعذر تحميل جاهزية الأقسام.');
+  }
+  const row = (x: any): SectionCount => ({
+    id: String(x?.id ?? ''),
+    name: String(x?.name ?? ''),
+    published: Number(x?.published) || 0,
+    pending: Number(x?.pending) || 0,
+  });
+  return {
+    subjects: (Array.isArray(data?.subjects) ? data.subjects : []).map(row),
+    stages: (Array.isArray(data?.stages) ? data.stages : []).map(row),
+    quran: { published: Number(data?.quran?.published) || 0, pending: Number(data?.quran?.pending) || 0 },
+  };
+}
