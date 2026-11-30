@@ -29,6 +29,7 @@ import {
   getCalendarWeekDates,
   timeToMinutes,
 } from '../../utils/tutorCalendar';
+import { REPEAT_WEEK_OPTIONS, repeatLabel, weeklyDates } from '../../utils/recurringSlots';
 import {
   AlertCircle,
   CalendarDays,
@@ -185,6 +186,7 @@ export const TutorCalendarTab: React.FC<TutorCalendarTabProps> = ({
   const [addPriceInput, setAddPriceInput] = useState<string>(String(defaultPrice || ''));
   const [addSpecIds, setAddSpecIds] = useState<string[]>([]);
   const [addError, setAddError] = useState<string | null>(null);
+  const [addRepeatWeeks, setAddRepeatWeeks] = useState<number>(0);
   const [isSaving, setIsSaving] = useState(false);
 
   // Details dialog
@@ -328,13 +330,27 @@ export const TutorCalendarTab: React.FC<TutorCalendarTabProps> = ({
 
     setIsSaving(true);
     try {
+      const dates = weeklyDates(date, addRepeatWeeks);
+      let saved = 0;
+      let skipped = 0;
       if (addType === 'trial') {
         const end = addMinutesToTimeStr(start, 20);
-        const res = await TutorPortalService.createSlot(date, start, end, addTimezone);
+        let firstId: string | null = null;
+        for (const d of dates) {
+          try {
+            const res = await TutorPortalService.createSlot(d, start, end, addTimezone);
+            if (!firstId) firstId = res.slotId;
+            saved += 1;
+          } catch (err: any) {
+            // A repeat that clashes with an existing slot is skipped; the first date must succeed.
+            if (d === date) throw err;
+            skipped += 1;
+          }
+        }
         const refreshed = await reloadTrialSlots({ throwOnError: true });
         const found = refreshed.some((s) =>
-          res.slotId
-            ? s.id === res.slotId
+          firstId
+            ? s.id === firstId
             : String(s.slotDate).slice(0, 10) === date && String(s.startTime).slice(0, 5) === start
         );
         if (!found) {
@@ -351,14 +367,33 @@ export const TutorCalendarTab: React.FC<TutorCalendarTabProps> = ({
           throw new Error('اكتب سعر الحصة رقمًا صحيحًا بدون كسور (من 0 إلى 100000).');
         }
         const end = addMinutesToTimeStr(start, addDuration);
-        await TutorPortalService.createPrivateSlots({
+        const privateParams = {
           specializations: chosenSpecs,
           durationMinutes: addDuration,
           priceAmount: price,
           currency: defaultCurrency || 'ج.م',
           timezone: addTimezone,
-          slots: [{ date, startTime: start, endTime: end }],
-        });
+        };
+        try {
+          // One call for the whole series; the server rejects the batch if any week clashes.
+          const res = await TutorPortalService.createPrivateSlots({
+            ...privateParams,
+            slots: dates.map((d) => ({ date: d, startTime: start, endTime: end })),
+          });
+          saved = Math.max(1, Number(res?.insertedCount) || dates.length);
+        } catch (batchErr) {
+          if (dates.length === 1) throw batchErr;
+          // Retry week by week and skip only the clashing ones; the first date must succeed.
+          for (const d of dates) {
+            try {
+              await TutorPortalService.createPrivateSlots({ ...privateParams, slots: [{ date: d, startTime: start, endTime: end }] });
+              saved += 1;
+            } catch (err) {
+              if (d === date) throw err;
+              skipped += 1;
+            }
+          }
+        }
         const refreshed = await reloadPrivateSlots({ throwOnError: true });
         const found = refreshed.some(
           (s) => String(s.slotDate).slice(0, 10) === date && String(s.startTime).slice(0, 5) === start
@@ -373,9 +408,14 @@ export const TutorCalendarTab: React.FC<TutorCalendarTabProps> = ({
       setSelectedDate(date);
       setNotice({
         type: 'success',
-        text: `تم حفظ الموعد ${addType === 'trial' ? 'التجريبي' : 'الخاص'} يوم ${formatLongDate(date)} الساعة ${formatTimeArabic12h(start)}${
-          isPublished ? '، وأصبح متاحًا لأولياء الأمور.' : '. ظاهر لك هنا وفي المعاينة فقط حتى نشر ملفك.'
-        }`,
+        text:
+          dates.length > 1
+            ? `تم حفظ ${toArabicDigits(saved)} موعد ${addType === 'trial' ? 'تجريبي' : 'خاص'} كل ${formatLongDate(date).split('،')[0]} الساعة ${formatTimeArabic12h(start)}${
+                skipped ? ` (اتخطّينا ${toArabicDigits(skipped)} لأن فيه موعد في نفس الوقت)` : ''
+              }${isPublished ? '، وأصبحت متاحة لأولياء الأمور.' : '.'}`
+            : `تم حفظ الموعد ${addType === 'trial' ? 'التجريبي' : 'الخاص'} يوم ${formatLongDate(date)} الساعة ${formatTimeArabic12h(start)}${
+                isPublished ? '، وأصبح متاحًا لأولياء الأمور.' : '. ظاهر لك هنا وفي المعاينة فقط حتى نشر ملفك.'
+              }`,
       });
     } catch (err: any) {
       setAddError(err?.message || 'تعذر حفظ الموعد. حاول مرة أخرى.');
@@ -925,6 +965,25 @@ export const TutorCalendarTab: React.FC<TutorCalendarTabProps> = ({
                   </label>
                 </>
               )}
+              <label className="space-y-1 col-span-2">
+                <span className="text-xs font-bold text-[#1F2A44] block">التكرار</span>
+                <select
+                  value={addRepeatWeeks}
+                  onChange={(e) => setAddRepeatWeeks(Number(e.target.value))}
+                  className="w-full h-11 px-3 rounded-xl border border-[#CBD5E1] text-sm bg-white focus:border-[#0D4E8B] outline-none"
+                >
+                  {REPEAT_WEEK_OPTIONS.map((w) => (
+                    <option key={w} value={w}>
+                      {repeatLabel(w)}
+                    </option>
+                  ))}
+                </select>
+                {addRepeatWeeks > 0 && (
+                  <span className="block text-[11px] text-[#64748B]">
+                    هيتضاف {toArabicDigits(addRepeatWeeks)} موعد في نفس اليوم والساعة كل أسبوع.
+                  </span>
+                )}
+              </label>
               <label className="space-y-1 col-span-2">
                 <span className="text-xs font-bold text-[#1F2A44] block">المنطقة الزمنية</span>
                 <select
