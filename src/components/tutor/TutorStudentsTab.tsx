@@ -76,7 +76,7 @@ export const TutorStudentsTab: React.FC = () => {
     <div className="space-y-4" dir="rtl">
       <section className={card}>
         <h2 className="font-['Cairo'] text-lg font-extrabold text-[#1F2A44]">سجّل حصة</h2>
-        <p className="text-sm text-[#64748B] mb-3">بعد كل حصة اختار الطالب (أو المجموعة) وسجّلها. مرتبك آخر الشهر بيتحسب من الحصص اللي فريق شاطر أكدها.</p>
+        <p className="text-sm text-[#64748B] mb-3">بعد كل حصة اختار الطالب (أو المجموعة) وسجّلها. مرتبك آخر الشهر بيتحسب من الحصص اللي فريق شاطر أكدها — وحصة غياب الطالب بتتحسبلك.</p>
         {students.length === 0 ? (
           <div className="py-6 text-center text-[#64748B] space-y-2">
             <Users className="w-8 h-8 mx-auto" />

@@ -78,6 +78,9 @@ async function main() {
   const m030 = read('030_matching_service.sql');
   await db.exec(m030);
   await db.exec(m030);
+  const m031 = read('031_absent_billable.sql');
+  await db.exec(m031);
+  await db.exec(m031);
   const q = async (s: string, uid = '') => {
     await db.exec(`SELECT set_config('test.uid', '${uid}', false)`);
     return (await db.query<any>(s)).rows;
@@ -155,7 +158,9 @@ async function main() {
   await assert.rejects(q(`SELECT public.tutor_log_session(ARRAY[${subIds}]::uuid[], CURRENT_DATE + 1)`, TU), /BAD_DATE/);
   await q(`SELECT public.tutor_log_session(ARRAY[${subIds}]::uuid[], CURRENT_DATE)`, TU);
   // older session last month (inserted by admin, already confirmed)
-  await q(`SELECT public.admin_log_session('${students[0].id}', ${lastMonthDay}, 'done')`, ADMIN);
+  // student absent → paid; tutor absent → not paid
+  await q(`SELECT public.admin_log_session('${students[0].id}', ${lastMonthDay}, 'student_absent')`, ADMIN);
+  await q(`SELECT public.admin_log_session('${students[0].id}', ${lastMonthDay} - 1, 'tutor_absent')`, ADMIN);
   const month = (await q(`SELECT public.tutor_my_month() r`, TU))[0].r;
   assert.equal(month.pendingAmount, 120);
   assert.equal(month.confirmedAmount, 0);
