@@ -19,7 +19,7 @@ import { PARENT_LEAD_COUNTRY_OPTIONS } from '../services/parentLeadService';
 import { normalizeTutorContactPhone } from '../utils/tutorReadinessAndContact';
 import { getTutorPrimaryTrackTitle } from '../utils/publicShowcase';
 import {
-  formatSessionPriceSummary,
+  formatPublicSessionPrice,
   formatSlotDateArabic,
   formatTimeArabic12h,
   getTimezoneArabicLabel,
@@ -369,7 +369,7 @@ export const TrialBookingView: React.FC<TrialBookingViewProps> = ({
     );
   }
 
-  const price = formatSessionPriceSummary({
+  const price = formatPublicSessionPrice({
     minPrice: tutor.hourlyRateMin,
     maxPrice: tutor.hourlyRateMax,
     currency: tutor.currency,

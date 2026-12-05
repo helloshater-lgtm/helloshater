@@ -11,7 +11,8 @@ export type TutorDashboardTab =
   | 'trials'
   | 'direct-trials'
   | 'private'
-  | 'groups';
+  | 'groups'
+  | 'students';
 
 /** The 4 main sections shown in the side bar (desktop) and bottom bar (mobile). */
 export type TutorDashboardSection = 'home' | 'calendar' | 'bookings' | 'profile';
@@ -40,7 +41,10 @@ export const TUTOR_DASHBOARD_SECTIONS: SectionDef[] = [
     key: 'bookings',
     label: 'الحجوزات',
     icon: CalendarCheck2,
-    tabs: [{ tab: 'direct-trials', label: 'الحجوزات' }],
+    tabs: [
+      { tab: 'direct-trials', label: 'الحجوزات' },
+      { tab: 'students', label: 'طلابي وحصصي' },
+    ],
   },
   {
     key: 'profile',

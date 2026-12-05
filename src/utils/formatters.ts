@@ -9,6 +9,7 @@ import {
   QuranOffering,
   SearchCriteria,
 } from '../types';
+import { SHATIR_CONFIG } from '../config/shatirConfig';
 
 /**
  * Convert Western digits (0-9) to Eastern Arabic numerals (٠-٩)
@@ -352,6 +353,23 @@ export function formatSessionPriceSummary(params: {
     combinedText,
     isRange,
   };
+}
+
+/**
+ * Public (parent-facing) price: hidden behind «حسب ميزانيتك» while the matching
+ * service agrees prices on WhatsApp (SHATIR_CONFIG.showPublicPrices = false).
+ */
+export function formatPublicSessionPrice(params: Parameters<typeof formatSessionPriceSummary>[0]) {
+  const r = formatSessionPriceSummary(params);
+  if (SHATIR_CONFIG.showPublicPrices) return r;
+  const label = SHATIR_CONFIG.publicPriceLabel;
+  return { ...r, priceText: label, unitText: '', combinedText: `السعر ${label} — ${r.durationText}`, isRange: false };
+}
+
+export function formatPublicGroupPrice(group: Parameters<typeof formatGroupPriceSummary>[0]) {
+  const r = formatGroupPriceSummary(group);
+  if (SHATIR_CONFIG.showPublicPrices) return r;
+  return { ...r, priceText: SHATIR_CONFIG.publicPriceLabel, combinedText: 'أوفر من الحصص الفردي — السعر حسب ميزانيتك' };
 }
 
 /**

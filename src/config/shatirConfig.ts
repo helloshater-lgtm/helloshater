@@ -16,6 +16,10 @@ export const SHATIR_CONFIG = {
   adminWhatsAppNumber: RAW_ADMIN_WHATSAPP || '201107889984',
   isRealWhatsAppConfigured: true,
 
+  // Matching service: prices are agreed with the team on WhatsApp, not shown publicly.
+  showPublicPrices: false,
+  publicPriceLabel: 'حسب ميزانيتك',
+
   // Central Google Analytics 4 Measurement ID
   gaMeasurementId: 'G-CGL8XBRE0J',
 

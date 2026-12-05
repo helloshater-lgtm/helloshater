@@ -17,9 +17,9 @@ export const ADMIN_ROLE_DESCRIPTIONS: Record<AdminRole, string> = {
   support: 'يشوف النهارده وأولياء الأمور والجودة، ويكتب ملاحظات. مايقدرش يعدّل أو ينشر.',
 };
 
-const SUPPORT_TABS: AdminConsoleTab[] = ['home', 'parents', 'quality'];
+const SUPPORT_TABS: AdminConsoleTab[] = ['home', 'matching', 'parents', 'quality'];
 const ADMIN_TABS: AdminConsoleTab[] = [
-  'home', 'direct-trials', 'parent-leads', 'parents', 'classes',
+  'home', 'matching', 'direct-trials', 'parent-leads', 'parents', 'classes',
   'tutors', 'applications', 'recent-edits', 'quality', 'statistics', 'activity',
 ];
 

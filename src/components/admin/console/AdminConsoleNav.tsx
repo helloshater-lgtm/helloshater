@@ -18,6 +18,7 @@ import {
   UsersRound,
   X,
   CalendarDays,
+  Sparkles,
 } from 'lucide-react';
 import { AdminConsoleTab, AdminRole } from '../../../types/adminConsole';
 import { ADMIN_ROLE_LABELS, allowedAdminTabs } from '../../../utils/adminConsole';
@@ -36,6 +37,7 @@ export const ADMIN_NAV_GROUPS: Array<{ label: string | null; items: NavItem[] }>
   {
     label: 'التشغيل',
     items: [
+      { tab: 'matching', label: 'مكتب الترشيح', icon: Sparkles },
       { tab: 'direct-trials', label: 'الحجوزات التجريبية', icon: CalendarCheck2 },
       { tab: 'parent-leads', label: 'طلبات أولياء الأمور', icon: MessageCircle },
       { tab: 'parents', label: 'أولياء الأمور', icon: UsersRound },
@@ -219,6 +221,7 @@ export const AdminBottomNav: React.FC<NavProps & { onOpenMenu: () => void }> = (
         ]
       : [
           { tab: 'home', label: 'النهارده', icon: House },
+          { tab: 'matching', label: 'الترشيح', icon: Sparkles },
           { tab: 'direct-trials', label: 'الحجوزات', icon: CalendarCheck2 },
           { tab: 'parents', label: 'أولياء الأمور', icon: UsersRound },
         ];
