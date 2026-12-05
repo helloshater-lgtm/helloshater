@@ -167,7 +167,7 @@ export const SubscriptionsView: React.FC<{ canEdit: boolean }> = ({ canEdit }) =
         <StatTile label="اشتراكات شغالة" value={toArabicDigits(active.length)} />
         <StatTile label="المفروض يتحصّل الشهر" value={formatMoney(due)} />
         <StatTile label="اتحصّل فعلًا" value={formatMoney(paid)} tone="green" />
-        <StatTile label="حصص الشهر" value={toArabicDigits(sessions.filter((s) => s.status === 'done').length)} />
+        <StatTile label="حصص الشهر" value={toArabicDigits(sessions.filter((s) => s.status === 'done' || s.status === 'student_absent').length)} />
       </div>
 
       {form && <SubscriptionForm initial={form} tutors={tutors} onCancel={() => setForm(null)} onSaved={() => { setForm(null); load(); }} />}
