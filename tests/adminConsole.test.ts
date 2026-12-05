@@ -23,7 +23,7 @@ async function main() {
   assert.ok(allowedAdminTabs('super_admin').includes('team'));
   assert.ok(!allowedAdminTabs('admin').includes('team'));
   assert.ok(allowedAdminTabs('admin').includes('activity'));
-  assert.deepEqual(allowedAdminTabs('support'), ['home', 'parents', 'quality']);
+  assert.deepEqual(allowedAdminTabs('support'), ['home', 'matching', 'parents', 'quality']);
   assert.equal(canAccessAdminTab('support', 'tutors'), false);
   assert.equal(canAccessAdminTab(null, 'home'), false);
   assert.equal(canEditPlatform('support'), false);

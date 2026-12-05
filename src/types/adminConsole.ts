@@ -5,6 +5,7 @@ export type AdminRole = AdminUser['role'];
 /** Every page of the admin console. */
 export type AdminConsoleTab =
   | 'home'
+  | 'matching'
   | 'direct-trials'
   | 'parent-leads'
   | 'parents'

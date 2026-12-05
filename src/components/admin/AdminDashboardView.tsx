@@ -31,6 +31,7 @@ import { AdminParentsView } from './console/AdminParentsView';
 import { AdminQualityView } from './console/AdminQualityView';
 import { AdminActivityLogView } from './console/AdminActivityLogView';
 import { AdminTeamView } from './console/AdminTeamView';
+import { AdminMatchingDesk } from './matching/AdminMatchingDesk';
 import {
   ShieldCheck,
   LogOut,
@@ -808,6 +809,8 @@ export const AdminDashboardView: React.FC<AdminDashboardViewProps> = ({ onNaviga
             }}
           />
         );
+      case 'matching':
+        return <AdminMatchingDesk canEdit={canEdit} myEmail={currentAdmin?.email} />;
       case 'quality':
         return <AdminQualityView onOpenTutor={canEdit ? (id) => handleEditTutor(id) : undefined} />;
       case 'activity':

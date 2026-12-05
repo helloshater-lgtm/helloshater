@@ -24,7 +24,7 @@ import {
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
 import { WhatsAppFloatingButton } from './components/WhatsAppFloatingButton';
-import { WhatsAppNoticeModal } from './components/WhatsAppNoticeModal';
+import { MatchRequestHost } from './components/MatchRequestModal';
 import { HomeView } from './components/HomeView';
 import { TutorProfileView } from './components/TutorProfileView';
 import { TutorRegistrationView } from './components/TutorRegistrationView';
@@ -602,10 +602,6 @@ export default function App() {
   const quranAgeName = quranAges.find((a) => a.id === savedCriteria?.ageGroupId)?.name;
   const quranLevelName = quranLevels.find((l) => l.id === savedCriteria?.levelId)?.name;
 
-  const generalHelpWhatsAppUrl = `https://wa.me/${SHATIR_CONFIG.adminWhatsAppNumber.replace(/[^0-9]/g, '')}?text=${encodeURIComponent(
-    'السلام عليكم فريق شاطر كلاسيز، أحتاج مساعدة في اختيار المعلم المناسب لطفلي وتنسيق حصة تجريبية مجانية.'
-  )}`;
-
   return (
     <div className="min-h-screen bg-[#F8F9FC] text-[#1F2A44] flex flex-col font-['Tajawal'] antialiased selection:bg-[#0D4E8B]/15 selection:text-[#0D4E8B]">
       {/* Top Navigation */}
@@ -782,16 +778,8 @@ export default function App() {
       {/* Google Consent Mode Banner */}
       <ConsentBanner />
 
-      {/* Global Recommendation / Help WhatsApp Lead Modal */}
-      <WhatsAppNoticeModal
-        isOpen={isHelpModalOpen}
-        onClose={() => setIsHelpModalOpen(false)}
-        requestType="recommendation"
-        track={null}
-        tutorId={null}
-        customWhatsAppUrl={generalHelpWhatsAppUrl}
-        whatsappAnalyticsSource="help_me_choose_cta"
-      />
+      {/* «نوفّرلك المعلم المناسب» request form (opened from anywhere via openMatchRequest) */}
+      <MatchRequestHost externalOpen={isHelpModalOpen} onExternalClose={() => setIsHelpModalOpen(false)} />
 
       {/* Persistent Floating WhatsApp Action Button (not inside the admin console) */}
       {currentView !== 'admin' && <WhatsAppFloatingButton

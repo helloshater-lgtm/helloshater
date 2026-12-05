@@ -37,6 +37,7 @@ import {
 import { toArabicDigits } from '../utils/formatters';
 import { trackDirectoryFilter } from '../services/analytics';
 import { SHATIR_CONFIG } from '../config/shatirConfig';
+import { openMatchRequest } from '../utils/matching';
 
 const PAGE = 12;
 
@@ -80,7 +81,7 @@ const TutorTile: React.FC<{ t: DirectoryTutor; onBook: () => void; onOpen: () =>
   const soon = isAvailableSoon(t);
   const flag = t.country ? COUNTRY_FLAGS[t.country] : null;
   const rated = Boolean(t.rating && t.reviewsCount > 0);
-  const price = t.priceMin
+  const price = SHATIR_CONFIG.showPublicPrices && t.priceMin
     ? t.priceMax && t.priceMax !== t.priceMin
       ? `${toArabicDigits(t.priceMin)}–${toArabicDigits(t.priceMax)}`
       : toArabicDigits(t.priceMin)
@@ -210,10 +211,11 @@ const TutorTile: React.FC<{ t: DirectoryTutor; onBook: () => void; onOpen: () =>
           ) : (
             <button
               type="button"
-              onClick={onOpen}
-              className="flex-1 h-11 rounded-xl border border-[#CBD5E1] bg-white hover:bg-[#F8FAFC] text-[#0D4E8B] font-['Cairo'] font-extrabold text-sm cursor-pointer"
+              onClick={() => openMatchRequest({ tutorId: t.id, tutorName: `${t.honorific} ${t.name}`, track: t.quran ? 'quran' : 'school', source: 'directory_ask' })}
+              className="flex-1 h-11 rounded-xl bg-[#25D366] hover:bg-[#20ba5a] text-white font-['Cairo'] font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer"
             >
-              شوف الملف والمواعيد
+              <MessageCircle className="w-4 h-4" strokeWidth={2} />
+              اسأل عن مواعيده
             </button>
           )}
         </div>
@@ -325,7 +327,7 @@ const FiltersSheet: React.FC<{
   onClose: () => void;
 }> = ({ data, value, onApply, onClose }) => {
   const [draft, setDraft] = useState<DirectoryFilters>(value);
-  const bounds = priceBounds(data);
+  const bounds = SHATIR_CONFIG.showPublicPrices ? priceBounds(data) : null;
   const count = filterDirectory(data, draft).length;
   const step = 10;
   const maxVal = draft.maxPrice || bounds?.max || 0;
@@ -753,6 +755,16 @@ export const TutorDirectory: React.FC<Props> = ({ data, initialFilters, onBook, 
               )}
             </div>
           )}
+        </div>
+
+        <div className="rounded-2xl bg-[#0D4E8B] text-white p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <p className="font-['Cairo'] font-extrabold text-base">مش عارف تختار؟ إحنا نختارلك 👌</p>
+            <p className="text-sm text-white/85">قولّنا مستوى ابنك وميزانيتك والأوقات المناسبة، ونرشّحلك المعلم الأنسب — فردي أو مجموعة أوفر.</p>
+          </div>
+          <button type="button" onClick={onHelp} className="shrink-0 h-11 px-5 rounded-xl bg-[#FFC629] hover:bg-[#F5BC18] text-[#1F2A44] font-['Cairo'] font-extrabold text-sm cursor-pointer">
+            رشّحولي معلم
+          </button>
         </div>
 
         {list.length === 0 ? (

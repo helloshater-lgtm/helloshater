@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Tutor, SearchCriteria } from '../types';
 import {
-  formatSessionPriceSummary,
+  formatPublicSessionPrice,
   getTutorHeadlineAndDegree,
   formatEarliestTrialSlotBadge,
   toArabicDigits,
@@ -12,7 +12,8 @@ import {
   getTutorFeaturedTags,
   getAvatarInitials,
 } from '../utils/publicShowcase';
-import { Star } from 'lucide-react';
+import { MessageCircle, Star } from 'lucide-react';
+import { openMatchRequest } from '../utils/matching';
 
 interface TutorCardProps {
   tutor: Tutor;
@@ -49,7 +50,7 @@ export const TutorCard: React.FC<TutorCardProps> = ({
 
   const cardTags = getTutorFeaturedTags(tutor);
 
-  const priceSummary = formatSessionPriceSummary({
+  const priceSummary = formatPublicSessionPrice({
     minPrice: tutor.hourlyRateMin,
     maxPrice: tutor.hourlyRateMax,
     currency: tutor.currency,
@@ -58,7 +59,17 @@ export const TutorCard: React.FC<TutorCardProps> = ({
   });
 
   const earliestTrialText = formatEarliestTrialSlotBadge(tutor.earliestTrialSlot);
+  const hasSlots = Boolean(earliestTrialText);
   const handleBookClick = () => {
+    if (!hasSlots) {
+      openMatchRequest({
+        tutorId: tutor.id,
+        tutorName: `${tutor.honorific} ${tutor.name}`,
+        track: tutor.offerings?.some((o) => o.track === 'quran') ? 'quran' : 'school',
+        source: 'tutor_card_ask',
+      });
+      return;
+    }
     if (onBookTrial) {
       onBookTrial(tutor.id);
     } else {
@@ -147,7 +158,7 @@ export const TutorCard: React.FC<TutorCardProps> = ({
         <div className="pt-3 border-t border-[#F1F5F9] space-y-2.5">
           <div className="flex items-baseline justify-between gap-2">
             <span className="text-xs text-[#64748B] font-medium">
-              الحصة الخاصة · {priceSummary.durationText}
+              الحصة · {priceSummary.durationText}
             </span>
             <span className="font-['Cairo'] text-base sm:text-lg font-extrabold text-[#1F2A44]">
               {priceSummary.priceText}
@@ -160,7 +171,7 @@ export const TutorCard: React.FC<TutorCardProps> = ({
             </div>
           ) : (
             <div className="bg-[#F8FAFC] border border-[#E2E8F0] text-[#535E7B] px-3 py-2 rounded-xl text-xs font-medium text-center">
-              المواعيد المتاحة معروضة داخل ملف المعلم
+              فريق شاطر ينسّق معاك المعاد المناسب
             </div>
           )}
         </div>
@@ -171,9 +182,11 @@ export const TutorCard: React.FC<TutorCardProps> = ({
         <button
           type="button"
           onClick={handleBookClick}
-          className="flex-1 min-h-[44px] py-2.5 px-4 rounded-xl bg-[#0D4E8B] hover:bg-[#083D77] active:scale-[0.99] text-white font-['Cairo'] font-bold text-xs sm:text-sm transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0D4E8B]"
+          className={`flex-1 min-h-[44px] py-2.5 px-4 rounded-xl active:scale-[0.99] text-white font-['Cairo'] font-bold text-xs sm:text-sm transition-all cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-[#0D4E8B] inline-flex items-center justify-center gap-1.5 ${
+            hasSlots ? 'bg-[#0D4E8B] hover:bg-[#083D77]' : 'bg-[#25D366] hover:bg-[#20ba5a]'
+          }`}
         >
-          احجز تجربة مجانية
+          {hasSlots ? 'احجز تجربة مجانية' : (<><MessageCircle className="w-4 h-4" /> اسأل عن مواعيده</>)}
         </button>
 
         <button

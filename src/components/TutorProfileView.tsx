@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { openMatchRequest } from '../utils/matching';
 import {
   Tutor,
   SearchCriteria,
@@ -40,8 +41,8 @@ import {
 } from '../config/shatirConfig';
 import {
   formatTutorExperience,
-  formatSessionPriceSummary,
-  formatGroupPriceSummary,
+  formatPublicSessionPrice,
+  formatPublicGroupPrice,
   getTutorHeadlineAndDegree,
   getTutorSpecializationSummary,
   normalizeLegacyAgeGroupText,
@@ -191,7 +192,7 @@ export const TutorProfileView: React.FC<TutorProfileViewProps> = ({
 
   const sessionPriceText = useMemo(
     () =>
-      formatSessionPriceSummary({
+      formatPublicSessionPrice({
         minPrice: tutor.hourlyRateMin,
         maxPrice: tutor.hourlyRateMax,
         currency: tutor.currency,
@@ -1068,7 +1069,7 @@ export const TutorProfileView: React.FC<TutorProfileViewProps> = ({
     .split(/\s*•\s*/)
     .filter(Boolean)
     .join('، ');
-  const profilePrice = formatSessionPriceSummary({
+  const profilePrice = formatPublicSessionPrice({
     minPrice: tutor.hourlyRateMin,
     maxPrice: tutor.hourlyRateMax,
     currency: tutor.currency,
@@ -1284,6 +1285,15 @@ export const TutorProfileView: React.FC<TutorProfileViewProps> = ({
                   أول تجربة مجانًا
                 </span>
               </div>
+
+              <button
+                type="button"
+                onClick={() => openMatchRequest({ tutorId: tutor.id, tutorName: `${tutor.honorific} ${tutor.name}`, track: tutor.offerings?.some((o) => o.track === 'quran') ? 'quran' : 'school', source: 'tutor_profile_ask' })}
+                className="w-full min-h-[44px] rounded-2xl bg-[#25D366]/10 border border-[#25D366]/40 text-[#0B6E4F] hover:bg-[#25D366]/15 font-['Cairo'] font-extrabold text-sm flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>اسأل عن المواعيد والسعر على واتساب</span>
+              </button>
 
               {previewBookingNotice && (
                 <p role="status" className="p-3 rounded-2xl bg-amber-50 text-amber-900 text-xs font-bold leading-relaxed">
@@ -1663,7 +1673,7 @@ export const TutorProfileView: React.FC<TutorProfileViewProps> = ({
                   ) : (
                     <div className="py-2 text-center space-y-3">
                       <p className="text-sm text-[#475569]">
-                        مفيش مواعيد حصص خاصة متاحة دلوقتي. سعر الحصة {profilePrice.priceText} / {profilePrice.durationText}، وفريق شاطر يقدر ينسّق معاك معاد.
+                        مفيش مواعيد حصص خاصة معروضة دلوقتي، بس فريق شاطر يقدر ينسّق معاك معاد وسعر يناسب ميزانيتك.
                       </p>
                       <button
                         type="button"
@@ -1703,7 +1713,7 @@ export const TutorProfileView: React.FC<TutorProfileViewProps> = ({
                                 <p className="text-sm text-[#0D4E8B] font-bold">{normalizeLegacyAgeGroupText(group.specializationLabel)}</p>
                               </div>
                               <p className="font-['Cairo'] text-base font-extrabold text-[#1F2A44]">
-                                {formatGroupPriceSummary(group).combinedText}
+                                {formatPublicGroupPrice(group).combinedText}
                               </p>
                               <p className="text-sm text-[#475569] leading-relaxed">
                                 يبدأ {start.fullLabel} · {toArabicDigits(group.sessionsCount)} حصص

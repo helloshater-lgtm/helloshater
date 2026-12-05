@@ -1,3 +1,4 @@
+import { TutorStudentsTab } from './TutorStudentsTab';
 import React, { useState, useEffect } from 'react';
 import { TutorPortalService } from '../../services/tutorPortalService';
 import { DirectTrialBookingService } from '../../services/directTrialBookingService';
@@ -1991,6 +1992,8 @@ export const TutorDashboardView: React.FC<TutorDashboardViewProps> = ({
           addRequest={calendarAddRequest}
         />
       )}
+
+      {activeTab === 'students' && <TutorStudentsTab />}
 
       {activeTab === 'direct-trials' && (
         <TutorDirectTrialsTab

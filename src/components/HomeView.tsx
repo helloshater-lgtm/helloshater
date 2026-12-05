@@ -18,7 +18,7 @@ import { TutorDirectoryService } from '../services/tutorDirectoryService';
 import { DirectoryData, parseDirectoryFilters } from '../utils/tutorDirectory';
 import {
   formatEarliestTrialSlotBadge,
-  formatSessionPriceSummary,
+  formatPublicSessionPrice,
   toArabicDigits,
 } from '../utils/formatters';
 import {
@@ -238,7 +238,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
     ? formatEarliestTrialSlotBadge(heroTutor.earliestTrialSlot)
     : null;
   const heroPriceSummary = heroTutor
-    ? formatSessionPriceSummary({
+    ? formatPublicSessionPrice({
         minPrice: heroTutor.hourlyRateMin,
         maxPrice: heroTutor.hourlyRateMax,
         currency: heroTutor.currency,

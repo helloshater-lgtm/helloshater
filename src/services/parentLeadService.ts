@@ -58,6 +58,9 @@ export interface SubmitParentLeadInput {
   courseOptionId?: string | null;
   quranAgeGroupId?: string | null;
   quranLevelId?: string | null;
+  /** Matching request extras (format + whitelisted details stored on the lead). */
+  leadFormat?: 'private' | 'group' | 'any';
+  details?: Record<string, string>;
 }
 
 export type SubmitParentLeadOutcome =
@@ -228,6 +231,8 @@ export const ParentLeadService = {
       courseOptionId: input.courseOptionId || null,
       quranAgeGroupId: input.quranAgeGroupId || null,
       quranLevelId: input.quranLevelId || null,
+      leadFormat: input.leadFormat || 'any',
+      details: input.details || {},
       utmSource: attribution.utmSource,
       utmMedium: attribution.utmMedium,
       utmCampaign: attribution.utmCampaign,
