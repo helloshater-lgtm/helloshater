@@ -257,15 +257,11 @@ export const TutorProfileView: React.FC<TutorProfileViewProps> = ({
       bookingPolicy?.directBookingAvailable === true
   );
 
+  // Trial request (no account): show the tutor's open times far enough ahead for the team to confirm.
   const validTrialSlots = useMemo(() => {
-    if (isDirectBookingEnabled && bookingPolicy) {
-      return filterDirectBookingTrialSlots(
-        rawTrialSlots,
-        bookingPolicy.minimumNoticeMinutes
-      );
-    }
-    return baseValidTrialSlots;
-  }, [isDirectBookingEnabled, bookingPolicy, rawTrialSlots, baseValidTrialSlots]);
+    if (isPreviewMode || isUnpublishedProfile) return baseValidTrialSlots;
+    return filterDirectBookingTrialSlots(rawTrialSlots, bookingPolicy?.minimumNoticeMinutes ?? 240);
+  }, [isPreviewMode, isUnpublishedProfile, bookingPolicy, rawTrialSlots, baseValidTrialSlots]);
 
   const hasNoticeFilteredOutAllSlots = Boolean(
     isDirectBookingEnabled &&
@@ -1077,7 +1073,6 @@ export const TutorProfileView: React.FC<TutorProfileViewProps> = ({
     useArabicDigits: true,
   });
   const profileNextTrialSlots = validTrialSlots.slice(0, 4);
-  const profileCanBookDirect = isDirectBookingEnabled && validTrialSlots.length > 0;
 
   const [isTrialCardVisible, setIsTrialCardVisible] = useState(true);
   useEffect(() => {
@@ -1335,13 +1330,13 @@ export const TutorProfileView: React.FC<TutorProfileViewProps> = ({
 
               <button
                 type="button"
-                onClick={() => (profileCanBookDirect ? goToTrialBooking() : openTrialWhatsAppModal())}
+                onClick={() => goToTrialBooking()}
                 className="w-full min-h-[52px] rounded-2xl bg-[#FFC629] hover:bg-[#F0B517] text-[#1F2A44] font-['Cairo'] text-base font-extrabold shadow-xs flex items-center justify-center gap-2 cursor-pointer"
               >
-                {profileCanBookDirect ? <CalendarCheck2 className="w-5 h-5" /> : <MessageCircle className="w-5 h-5" />}
-                <span>{profileCanBookDirect ? 'احجز تجربة مجانية' : 'تنسيق التجربة عبر واتساب'}</span>
+                <CalendarCheck2 className="w-5 h-5" />
+                <span>اطلب حصة تجريبية مجانية</span>
               </button>
-              {profileCanBookDirect && validTrialSlots.length > profileNextTrialSlots.length && (
+              {validTrialSlots.length > profileNextTrialSlots.length && (
                 <button
                   type="button"
                   onClick={() => goToTrialBooking()}
@@ -1783,11 +1778,11 @@ export const TutorProfileView: React.FC<TutorProfileViewProps> = ({
 
             <button
               type="button"
-              onClick={() => (profileCanBookDirect ? goToTrialBooking() : openTrialWhatsAppModal())}
+              onClick={() => goToTrialBooking()}
               className="shrink-0 min-h-[48px] py-2.5 px-5 rounded-2xl bg-[#FFC629] hover:bg-[#F0B517] text-[#1F2A44] font-['Cairo'] font-extrabold text-sm shadow-xs active:scale-95 transition-all flex items-center gap-1.5 cursor-pointer"
             >
-              {profileCanBookDirect ? <CalendarCheck2 className="w-4 h-4" /> : <MessageCircle className="w-4 h-4" />}
-              <span>{profileCanBookDirect ? 'احجز تجربة مجانية' : 'تنسيق التجربة'}</span>
+              <CalendarCheck2 className="w-4 h-4" />
+              <span>اطلب تجربة مجانية</span>
             </button>
           </div>,
           document.body
@@ -1798,7 +1793,7 @@ export const TutorProfileView: React.FC<TutorProfileViewProps> = ({
         tutor={tutor}
         isOpen={isVideoModalOpen}
         onClose={() => setIsVideoModalOpen(false)}
-        onBookTrial={openTrialWhatsAppModal}
+        onBookTrial={() => goToTrialBooking()}
       />
 
       <WhatsAppNoticeModal

@@ -8,6 +8,7 @@ import {
   validateMeetingUrl,
 } from '../../utils/directTrialBooking';
 import { toArabicDigits } from '../../utils/formatters';
+import { quranLevelLabel, stageLabel, subjectLabel } from '../../utils/matching';
 import {
   CalendarCheck2,
   CheckCircle2,
@@ -52,6 +53,21 @@ const inputCls =
  * «الحجوزات»: what needs the tutor first (meeting link / report), then upcoming,
  * then past. The report after each session is what the parent sees in «حجوزاتي».
  */
+/** What the parent told the team about the child (no contact details). */
+function studentLines(b: DirectTrialBooking): string[] {
+  const s = b.student;
+  if (!s) return [];
+  const what =
+    s.track === 'quran'
+      ? quranLevelLabel(s.quranLevelId)
+      : [subjectLabel(s.subjectId), s.gradeLabel || stageLabel(s.stageId)].filter(Boolean).join(' — ');
+  return [
+    what ? `المطلوب: ${what}` : '',
+    s.goal ? `الهدف: ${s.goal}` : '',
+    s.notes ? `ملاحظات ولي الأمر: ${s.notes}` : '',
+  ].filter(Boolean);
+}
+
 export const TutorDirectTrialsTab: React.FC<TutorDirectTrialsTabProps> = ({
   bookings,
   isLoading,
@@ -189,13 +205,25 @@ export const TutorDirectTrialsTab: React.FC<TutorDirectTrialsTabProps> = ({
             <p className="mt-1 text-sm text-[#475569] flex items-center gap-1.5">
               <User className="w-4 h-4 text-[#94A3B8] shrink-0" strokeWidth={1.75} />
               <span className="truncate">
-                {ex?.childName ? `${ex.childName}${ex.childGrade ? ` · ${ex.childGrade}` : ''}` : 'تجربة مجانية'}
+                {ex?.childName
+                  ? `${ex.childName}${ex.childGrade ? ` · ${ex.childGrade}` : ''}`
+                  : b.student?.childName
+                  ? `${b.student.childName}${b.student.childAge ? ` · ${toArabicDigits(b.student.childAge)} سنين` : ''}`
+                  : 'تجربة مجانية'}
                 {guardianName ? ` — وليّ الأمر: ${guardianName}` : ''}
               </span>
             </p>
           </div>
           <span className={`shrink-0 px-2.5 py-1 rounded-full text-xs font-extrabold ${meta.chip}`}>{meta.label}</span>
         </div>
+
+        {studentLines(b).length > 0 && (
+          <ul aria-label="عن الطالب" className="rounded-2xl bg-[#F8FAFC] border border-[#E2E8F0] px-3.5 py-2.5 text-sm text-[#475569] space-y-0.5">
+            {studentLines(b).map((x) => (
+              <li key={x}>{x}</li>
+            ))}
+          </ul>
+        )}
 
         {/* Meeting link (before/at the session) */}
         {(stage === 'needs_link' || stage === 'upcoming') && (

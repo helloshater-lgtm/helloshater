@@ -983,6 +983,22 @@ export interface DirectTrialBooking {
   status: DirectTrialBookingStatus;
   meetingUrl: string | null;
   createdAt: string;
+  /** Child's info from the parent's request (migration 032). Never includes the parent's phone. */
+  student?: TrialStudentInfo | null;
+}
+
+export interface TrialStudentInfo {
+  childName?: string;
+  childAge?: number;
+  track?: 'school' | 'quran';
+  stageId?: string;
+  subjectId?: string;
+  gradeLabel?: string;
+  quranLevelId?: string;
+  quranAgeGroupId?: string;
+  level?: string;
+  goal?: string;
+  notes?: string;
 }
 
 export interface AdminDirectTrialBooking extends DirectTrialBooking {

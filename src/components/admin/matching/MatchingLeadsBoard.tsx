@@ -27,24 +27,33 @@ import { toArabicDigits } from '../../../utils/formatters';
 import { formatAdminDateTime } from '../../../utils/adminConsole';
 import { EmptyState, ErrorNotice, inputClass, LoadingBlock, Pill, primaryButton, RefreshButton, toolbarButton, Tone } from '../console/AdminConsoleUi';
 import { SubscriptionForm } from './SubscriptionsView';
+import { isTrialLead, TrialRequestPanel, TutorContact } from './TrialRequestPanel';
 
 const STATUS_TONE: Record<string, Tone> = { new: 'amber', contacted: 'blue', matched: 'blue', trial: 'green', subscribed: 'green', lost: 'slate' };
 
-const leadSummary = (l: MatchingLead) =>
-  describeMatchRequest({
+const leadSummary = (l: MatchingLead) => [
+  ...(l.details.childName ? [`الطالب: ${l.details.childName}${l.childAge ? ` (${toArabicDigits(l.childAge)} سنين)` : ''}`] : []),
+  ...describeMatchRequest({
     track: (l.track || 'school') as MatchTrack,
     stageId: l.details.stageId,
     subjectId: l.details.subjectId,
     quranLevelId: l.quranLevelId || l.details.quranLevelId,
     quranAgeGroupId: l.quranAgeGroupId || undefined,
-    childAge: l.childAge ? String(l.childAge) : undefined,
     format: l.format,
     budget: l.details.budget,
     days: (l.details.days || '').split(',').filter(Boolean),
     period: l.details.period,
     tutorGender: (l.details.tutorGender || '') as MatchGender,
     notes: l.details.notes,
-  });
+    childAge: l.details.childName ? undefined : l.childAge ? String(l.childAge) : undefined,
+  }),
+  ...(l.details.gradeLabel ? [`الصف: ${l.details.gradeLabel}`] : []),
+  ...(l.details.goal ? [`الهدف: ${l.details.goal}`] : []),
+];
+
+/** Trial request still waiting for the team (no confirmed trial yet). */
+const isPendingTrial = (l: MatchingLead) =>
+  isTrialLead(l) && !(l.trial && l.trial.status !== 'cancelled') && !['subscribed', 'lost'].includes(l.status);
 
 const parentWa = (l: MatchingLead, text: string) => buildWhatsAppUrl(text, toWhatsAppNumber(l.countryCode, l.phone));
 
@@ -214,7 +223,7 @@ const MatchPanel: React.FC<{ lead: MatchingLead; canEdit: boolean; onSaved: () =
         <SubscriptionForm
           initial={{ leadId: lead.id, tutorId: subFor.id, tutorName: `${subFor.honorific} ${subFor.name}`, guardianName: lead.guardianName,
             studentName: lead.details.childName || '', format: lead.format === 'group' ? 'group' : 'private', tutorRate: subFor.price || undefined,
-            subjectLabel: leadSummary(lead)[0]?.replace('القسم: ', '') }}
+            subjectLabel: leadSummary(lead).find((x) => x.startsWith('القسم: '))?.replace('القسم: ', '') }}
           onCancel={() => setSubFor(null)}
           onSaved={() => { setSubFor(null); onSaved(); }}
         />
@@ -236,6 +245,12 @@ export const MatchingLeadsBoard: React.FC<{ canEdit: boolean; myEmail?: string |
   const [adding, setAdding] = useState(false);
   const [openId, setOpenId] = useState<string | null>(null);
   const [editNotes, setEditNotes] = useState<Record<string, string>>({});
+  const [tutorContacts, setTutorContacts] = useState<Record<string, TutorContact>>({});
+  useEffect(() => {
+    MatchingService.tutors()
+      .then((rows) => setTutorContacts(Object.fromEntries(rows.map((t) => [t.id, { whatsapp: t.whatsapp, countryCode: t.countryCode, honorific: t.honorific, name: t.name }]))))
+      .catch(() => undefined);
+  }, []);
 
   const load = async () => {
     setError(null);
@@ -244,13 +259,18 @@ export const MatchingLeadsBoard: React.FC<{ canEdit: boolean; myEmail?: string |
   useEffect(() => { load(); }, []);
 
   const counts = useMemo(() => {
-    const c: Record<string, number> = { open: 0 };
-    (leads || []).forEach((l) => { c[l.status] = (c[l.status] || 0) + 1; if (!['subscribed', 'lost'].includes(l.status)) c.open++; });
+    const c: Record<string, number> = { open: 0, trialreq: 0 };
+    (leads || []).forEach((l) => {
+      c[l.status] = (c[l.status] || 0) + 1;
+      if (!['subscribed', 'lost'].includes(l.status)) c.open++;
+      if (isPendingTrial(l)) c.trialreq++;
+    });
     return c;
   }, [leads]);
 
   const list = useMemo(() => (leads || []).filter((l) =>
-    (status === 'all' || (status === 'open' ? !['subscribed', 'lost'].includes(l.status) : l.status === status)) &&
+    (status === 'all' || (status === 'open' ? !['subscribed', 'lost'].includes(l.status)
+      : status === 'trialreq' ? isPendingTrial(l) : l.status === status)) &&
     (!track || l.track === track) && (!mine || l.assignedTo === myEmail) &&
     (!q.trim() || `${l.guardianName} ${l.phone} ${l.code} ${l.notes || ''}`.includes(q.trim()))
   ), [leads, status, track, q, mine, myEmail]);
@@ -262,7 +282,7 @@ export const MatchingLeadsBoard: React.FC<{ canEdit: boolean; myEmail?: string |
   if (error && !leads) return <ErrorNotice error={error} onRetry={load} />;
   if (!leads) return <LoadingBlock />;
 
-  const statusTabs = [{ value: 'open', label: 'شغالين' }, ...LEAD_STATUS_ORDER.map((s) => ({ value: s, label: LEAD_STATUS_LABELS[s] })), { value: 'all', label: 'الكل' }];
+  const statusTabs = [{ value: 'open', label: 'شغالين' }, { value: 'trialreq', label: 'طلبات تجربة مستنية تأكيد' }, ...LEAD_STATUS_ORDER.map((s) => ({ value: s, label: LEAD_STATUS_LABELS[s] })), { value: 'all', label: 'الكل' }];
 
   return (
     <div className="space-y-3">
@@ -312,9 +332,13 @@ export const MatchingLeadsBoard: React.FC<{ canEdit: boolean; myEmail?: string |
                     <Pill tone={l.track === 'quran' ? 'green' : 'blue'}>{l.track === 'quran' ? 'قرآن' : 'مناهج'}</Pill>
                     {l.format === 'group' && <Pill tone="amber">مجموعة</Pill>}
                     {overdue && <Pill tone="rose">متابعة متأخرة</Pill>}
+                    {isPendingTrial(l) && <Pill tone="amber">تجربة مستنية تأكيد</Pill>}
                   </div>
                 </div>
                 <ul className="mt-2 text-sm text-[#475569] space-y-0.5">{leadSummary(l).map((x) => <li key={x}>{x}</li>)}</ul>
+                {isTrialLead(l) && (
+                  <TrialRequestPanel lead={l} canEdit={canEdit} tutor={l.tutorId ? tutorContacts[l.tutorId] : null} onChanged={load} />
+                )}
                 {l.proposed.length > 0 && <p className="mt-1 text-xs text-[#0D4E8B] font-bold">اترشّح: {l.proposed.map((p) => p.name).join('، ')}</p>}
                 <p className="mt-1 text-xs text-[#64748B]">مسؤول: {l.assignedTo || 'محدش لسه'}</p>
 

@@ -27,6 +27,19 @@ export interface MatchingLead {
   utmCampaign: string | null;
   createdAt: string;
   updatedAt: string;
+  /** Trial request (migration 032): the time the parent picked and its 24h hold. */
+  slotId?: string | null;
+  slotStartsAt?: string | null;
+  slotHeldUntil?: string | null;
+  holdActive?: boolean;
+  trial?: { id: string; status: string; startsAt: string; tutorId: string; tutorName: string | null; hasLink: boolean } | null;
+}
+
+export interface AdminTrialSlot {
+  id: string;
+  startsAt: string;
+  minutes: number;
+  heldBy: string | null;
 }
 
 export interface TutorInternal {
@@ -190,6 +203,15 @@ export const MatchingService = {
   tutors: () => call<InternalTutorRow[]>('admin_tutor_directory_internal'),
   saveTutorInternal: (tutorId: string, p: Partial<TutorInternal>) =>
     call<{ success: boolean }>('admin_save_tutor_internal', { p_tutor_id: tutorId, p }),
+  /** startsLocal = Cairo wall-clock time «YYYY-MM-DDTHH:mm». */
+  confirmTrial: (leadId: string, opts: { slotId?: string | null; startsLocal?: string | null; tutorId?: string | null } = {}) =>
+    call<{ success: boolean; booking: { id: string; startsAt: string; tutorId: string } }>('admin_confirm_trial_request', {
+      p_lead_id: leadId, p_slot_id: opts.slotId || null, p_starts_local: opts.startsLocal || null, p_tutor_id: opts.tutorId || null,
+    }),
+  setTrialHold: (leadId: string, hours: number) =>
+    call<{ success: boolean; heldUntil: string | null }>('admin_set_trial_hold', { p_lead_id: leadId, p_hours: hours }),
+  tutorTrialSlots: (tutorId: string, leadId?: string | null) =>
+    call<AdminTrialSlot[]>('admin_tutor_trial_slots', { p_tutor_id: tutorId, p_lead_id: leadId || null }),
   match: (q: MatchQuery) => call<MatchResult[]>('admin_match_tutors', { p: q }),
   waitlist: () => call<WaitlistBucket[]>('admin_group_waitlist'),
   openGroup: (p: Record<string, unknown>) => call<{ success: boolean; groupId: string }>('admin_open_group_from_leads', { p }),
