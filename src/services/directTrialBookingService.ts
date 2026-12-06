@@ -20,6 +20,7 @@ import {
   DirectTrialBooking,
   DirectTrialBookingPolicy,
   DirectTrialBookingStatus,
+  TrialStudentInfo,
 } from '../types';
 
 let customSupabaseForTests: SupabaseClient | null = null;
@@ -78,6 +79,7 @@ export function normalizeDirectTrialBooking(raw: any): DirectTrialBooking {
     status: normalizeStatus(row.status),
     meetingUrl: row.meetingUrl ?? row.meeting_url ?? null,
     createdAt: String(row.createdAt ?? row.created_at ?? ''),
+    student: row.student && typeof row.student === 'object' ? (row.student as TrialStudentInfo) : null,
   };
 }
 
